@@ -49,6 +49,23 @@ static ST7789_Rotation rotation = ST7789_ROTATION_0;
 
 static uint8_t txBuffer[ST7789_BUFFER_SIZE];
 
+// Color
+
+static inline void ST7789_EncodeColor(ST7789_Color color, uint8_t *data){
+#if ST7789_PIXEL_FORMAT == ST7789_PIXEL_FORMAT_RGB565
+
+    data[0] = (uint8_t)(color >> 8);
+    data[1] = (uint8_t)color;
+
+#elif ST7789_PIXEL_FORMAT == ST7789_PIXEL_FORMAT_RGB666
+
+    data[0] = (uint8_t)((color >> 10) & 0xFCU);
+    data[1] = (uint8_t)((color >> 4)  & 0xFCU);
+    data[2] = (uint8_t)((color << 2)  & 0xFCU);
+
+#endif
+}
+
 // SPI Send
 
 static inline void ST7789_BeginWrite(void){
@@ -233,22 +250,18 @@ static ST7789_Status ST7789_SetAddressWindow(uint16_t x0, uint16_t y0, uint16_t 
 static ST7789_Status ST7789_WriteColor(ST7789_Color color, uint32_t count){
     if(count == 0) return ST7789_OK;
 
-    uint8_t high = (uint8_t)(color >> 8);
-    uint8_t low  = (uint8_t)(color & 0xFF);
-
-    uint32_t capacity = sizeof(txBuffer) / 2;
+    uint32_t capacity = sizeof(txBuffer) / ST7789_BYTES_PER_PIXEL;
     uint32_t pixels = count > capacity ? capacity : count;
 
     // Prepare the pixel buffer
     for(uint32_t i = 0; i < pixels; i++){
-        txBuffer[i * 2]     = high;
-        txBuffer[i * 2 + 1] = low;
+        ST7789_EncodeColor(color, &txBuffer[i * ST7789_BYTES_PER_PIXEL]);
     }
 
     // Transmit pixel data in chunks
     while(count > 0){
         uint32_t chunk = count > capacity ? capacity : count;
-        ST7789_TRY(ST7789_WriteData(txBuffer, chunk * 2));
+        ST7789_TRY(ST7789_WriteData(txBuffer, chunk * ST7789_BYTES_PER_PIXEL));
         count -= chunk;
     }
 
@@ -262,7 +275,8 @@ ST7789_Status ST7789_DrawPixel(int16_t x, int16_t y, ST7789_Color color){
         return ST7789_INVALID_PARAM;
     }
 
-    const uint8_t data[] = {(uint8_t)(color >> 8), (uint8_t)(color & 0xFF)};
+    uint8_t data[ST7789_BYTES_PER_PIXEL];
+    ST7789_EncodeColor(color, data);
 
     ST7789_BeginWrite();
     ST7789_Status status = ST7789_SetAddressWindow(x, y, x, y);

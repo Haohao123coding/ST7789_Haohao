@@ -7,19 +7,34 @@
 
 // Colors
 
-#define ST7789_BLACK    0x0000U
-#define ST7789_WHITE    0xFFFFU
-#define ST7789_RED      0xF800U
-#define ST7789_GREEN    0x07E0U
-#define ST7789_BLUE     0x001FU
-#define ST7789_YELLOW   0xFFE0U
-#define ST7789_CYAN     0x07FFU
-#define ST7789_MAGENTA  0xF81FU
+#define ST7789_BLACK    ST7789_RGB(0,   0,   0)
+#define ST7789_WHITE    ST7789_RGB(255, 255, 255)
+#define ST7789_RED      ST7789_RGB(255, 0,   0)
+#define ST7789_GREEN    ST7789_RGB(0,   255, 0)
+#define ST7789_BLUE     ST7789_RGB(0,   0,   255)
+#define ST7789_YELLOW   ST7789_RGB(255, 255, 0)
+#define ST7789_CYAN     ST7789_RGB(0,   255, 255)
+#define ST7789_MAGENTA  ST7789_RGB(255, 0,   255)
 
 #define ST7789_RGB565(r, g, b) \
     ((uint16_t)((((uint16_t)(r) & 0xF8U) << 8) | \
                 (((uint16_t)(g) & 0xFCU) << 3) | \
                 (((uint16_t)(b) & 0xF8U) >> 3)))
+
+#define ST7789_RGB666(r, g, b) \
+    ((uint32_t)((((uint32_t)(r) & 0xFCU) << 10) | \
+                (((uint32_t)(g) & 0xFCU) << 4)  | \
+                (((uint32_t)(b) & 0xFCU) >> 2)))
+
+#if ST7789_PIXEL_FORMAT == ST7789_PIXEL_FORMAT_RGB565
+
+#define ST7789_RGB(r, g, b) ST7789_RGB565(r, g, b)
+
+#elif ST7789_PIXEL_FORMAT == ST7789_PIXEL_FORMAT_RGB666
+
+#define ST7789_RGB(r, g, b) ST7789_RGB666(r, g, b)
+
+#endif
 
 // Display Control
 
